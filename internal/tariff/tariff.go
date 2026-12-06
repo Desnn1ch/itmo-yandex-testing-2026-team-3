@@ -20,9 +20,24 @@ const (
 
 func (zone Zone) Valid() bool { return zone == Local || zone == Regional || zone == Remote }
 
-func Eligibility(grams int64, pickupOnly bool) RefusalCode { return "" }
+func Eligibility(grams int64, pickupOnly bool) RefusalCode {
+	switch {
+	case grams < 1:
+		return InvalidWeight
+	case grams > 30000:
+		return Overweight
+	case pickupOnly:
+		return PickupOnly
+	default:
+		return ""
+	}
+}
 
 func Price(zone Zone, total, grams int64) (int64, error) {
+	if refusal := Eligibility(grams, false); refusal != "" {
+		return 0, fmt.Errorf("недопустимый вес %d г: %s", grams, refusal)
+	}
+
 	const includedGrams = 5000
 	excess := grams - includedGrams
 	var fee int64
