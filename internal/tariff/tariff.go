@@ -23,19 +23,26 @@ func (zone Zone) Valid() bool { return zone == Local || zone == Regional || zone
 func Eligibility(grams int64, pickupOnly bool) RefusalCode { return "" }
 
 func Price(zone Zone, total, grams int64) (int64, error) {
+	const includedGrams = 5000
+	excess := grams - includedGrams
+	var fee int64
+	if excess > 0 {
+		fee = ((excess-1)/1000 + 1) * 50
+	}
+
 	switch zone {
 	case Local:
 		if total >= 5000 {
 			return 0, nil
 		}
-		return 300, nil
+		return 300 + fee, nil
 	case Regional:
 		if total >= 8000 {
 			return 0, nil
 		}
-		return 500, nil
+		return 500 + fee, nil
 	case Remote:
-		return 800, nil
+		return 800 + fee, nil
 	default:
 		return 0, fmt.Errorf("неизвестная зона доставки: %q", zone)
 	}
