@@ -18,7 +18,7 @@ const (
 	PickupOnly    RefusalCode = "PICKUP_ONLY"
 )
 
-func (zone Zone) Valid() bool { return zone == Local || zone == Regional || zone == Remote }
+func (zone Zone) Valid() bool { return rateFor(zone).base > 0 }
 
 func Eligibility(grams int64, pickupOnly bool) RefusalCode {
 	switch {
@@ -38,27 +38,37 @@ func Price(zone Zone, total, grams int64) (int64, error) {
 		return 0, fmt.Errorf("недопустимый вес %d г: %s", grams, refusal)
 	}
 
-	const includedGrams = 5000
-	excess := grams - includedGrams
-	var fee int64
-	if excess > 0 {
-		fee = ((excess-1)/1000 + 1) * 50
+	rate := rateFor(zone)
+	if rate.base == 0 {
+		return 0, fmt.Errorf("неизвестная зона доставки: %q", zone)
+	}
+	if rate.freeFrom > 0 && total >= rate.freeFrom {
+		return 0, nil
 	}
 
+	const includedGrams = 5000
+	if grams <= includedGrams {
+		return rate.base, nil
+	}
+	excess := grams - includedGrams
+	startedKilograms := (excess-1)/1000 + 1
+	return rate.base + startedKilograms*50, nil
+}
+
+type deliveryRate struct {
+	base     int64
+	freeFrom int64
+}
+
+func rateFor(zone Zone) deliveryRate {
 	switch zone {
 	case Local:
-		if total >= 5000 {
-			return 0, nil
-		}
-		return 300 + fee, nil
+		return deliveryRate{base: 300, freeFrom: 5000}
 	case Regional:
-		if total >= 8000 {
-			return 0, nil
-		}
-		return 500 + fee, nil
+		return deliveryRate{base: 500, freeFrom: 8000}
 	case Remote:
-		return 800 + fee, nil
+		return deliveryRate{base: 800}
 	default:
-		return 0, fmt.Errorf("неизвестная зона доставки: %q", zone)
+		return deliveryRate{}
 	}
 }
