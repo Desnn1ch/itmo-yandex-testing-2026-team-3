@@ -25,8 +25,14 @@ func Eligibility(grams int64, pickupOnly bool) RefusalCode { return "" }
 func Price(zone Zone, total, grams int64) (int64, error) {
 	switch zone {
 	case Local:
+		if total >= 5000 {
+			return 0, nil
+		}
 		return 300, nil
 	case Regional:
+		if total >= 8000 {
+			return 0, nil
+		}
 		return 500, nil
 	case Remote:
 		return 800, nil
