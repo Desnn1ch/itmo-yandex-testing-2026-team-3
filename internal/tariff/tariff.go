@@ -1,6 +1,6 @@
 package tariff
 
-import "errors"
+import "fmt"
 
 type Zone string
 
@@ -18,10 +18,19 @@ const (
 	PickupOnly    RefusalCode = "PICKUP_ONLY"
 )
 
-var ErrNotImplemented = errors.New("tariff: not implemented")
-
-func (zone Zone) Valid() bool { return false }
+func (zone Zone) Valid() bool { return zone == Local || zone == Regional || zone == Remote }
 
 func Eligibility(grams int64, pickupOnly bool) RefusalCode { return "" }
 
-func Price(zone Zone, total, grams int64) (int64, error) { return 0, ErrNotImplemented }
+func Price(zone Zone, total, grams int64) (int64, error) {
+	switch zone {
+	case Local:
+		return 300, nil
+	case Regional:
+		return 500, nil
+	case Remote:
+		return 800, nil
+	default:
+		return 0, fmt.Errorf("неизвестная зона доставки: %q", zone)
+	}
+}
